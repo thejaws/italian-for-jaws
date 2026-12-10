@@ -56,6 +56,7 @@ nav button.on{color:var(--accent)}
 .list li{padding:4px 0;border-bottom:1px solid var(--line)}
 .list{padding-left:18px;margin:6px 0 0}
 #err{display:none;background:var(--bad);color:#fff;padding:10px 16px;font-size:14px}
+.gender{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:0 10px;min-height:22px;line-height:22px}.gender.gm{background:#dbeafe;color:#1e40af}.gender.gf{background:#fce7f3;color:#9d174d}
 .ver{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
 </style>
 </head>
@@ -87,6 +88,7 @@ nav button.on{color:var(--accent)}
     <div class="card">
       <div class="muted" id="pProg" style="text-align:center"></div>
       <div class="word" id="pWord"></div>
+      <div style="text-align:center"><span id="pGender" class="gender"></span></div>
       <div style="text-align:center"><button class="speak" id="speakBtn" aria-label="Uttale">🔊</button></div>
       <div id="m-card">
         <div class="answer" id="cAns"></div>
@@ -114,13 +116,13 @@ nav button.on{color:var(--accent)}
     </div>
     <div class="card">
       <div style="font-weight:600">Ordliste</div>
-      <div class="muted">Én per linje: italiensk=norsk</div>
+      <div class="muted">Én per linje: italiensk=norsk. Substantiv skrives med artikkel (il pane, la casa). Ved l' legges kjønn til: l'acqua (f)</div>
       <textarea id="wordsIn" style="margin-top:8px"></textarea>
       <button class="btn" id="saveWords">Lagre ordliste</button>
       <button class="btn sec" id="resetWords">Tilbakestill til standard</button>
       <button class="btn sec" id="resetStats">Nullstill fremgang</button>
     </div>
-    <div class="ver">Versjon 1.0</div>
+    <div class="ver">Versjon 1.1</div>
   </section>
 </main>
 <nav>
@@ -132,7 +134,8 @@ nav button.on{color:var(--accent)}
 (function(){
 "use strict";
 window.onerror=function(m){var e=document.getElementById("err");e.style.display="block";e.textContent="Feil: "+m;};
-var DEFAULT=["ciao=hei","buongiorno=god morgen","buonasera=god kveld","grazie=takk","prego=vær så god","per favore=vær så snill","scusi=unnskyld","sì=ja","no=nei","arrivederci=ha det","acqua=vann","pane=brød","vino=vin","birra=øl","caffè=kaffe","formaggio=ost","il conto=regningen","colazione=frokost","pranzo=lunsj","cena=middag","treno=tog","stazione=stasjon","aeroporto=flyplass","biglietto=billett","strada=vei","casa=hus","chiave=nøkkel","oggi=i dag","domani=i morgen","ieri=i går","adesso=nå","dove=hvor","quanto costa=hva koster det","sinistra=venstre","destra=høyre","aperto=åpen","chiuso=stengt","bello=vakker","grande=stor","piccolo=liten","mare=hav","squalo=hai","amico=venn","bene=bra"];
+var DEFAULT=["ciao=hei","buongiorno=god morgen","buonasera=god kveld","grazie=takk","prego=vær så god","per favore=vær så snill","scusi=unnskyld","sì=ja","no=nei","arrivederci=ha det","l'acqua (f)=vann","il pane=brød","il vino=vin","la birra=øl","il caffè=kaffe","il formaggio=ost","il conto=regningen","la colazione=frokost","il pranzo=lunsj","la cena=middag","il treno=tog","la stazione=stasjon","l'aeroporto (m)=flyplass","il biglietto=billett","la strada=vei","la casa=hus","la chiave=nøkkel","oggi=i dag","domani=i morgen","ieri=i går","adesso=nå","dove=hvor","quanto costa=hva koster det","sinistra=venstre","destra=høyre","aperto=åpen","chiuso=stengt","bello=vakker","grande=stor","piccolo=liten","il mare=hav","lo squalo=hai","l'amico (m)=venn","bene=bra"];
+var OLD_DEFAULT="ciao=hei|buongiorno=god morgen|buonasera=god kveld|grazie=takk|prego=vær så god|per favore=vær så snill|scusi=unnskyld|sì=ja|no=nei|arrivederci=ha det|acqua=vann|pane=brød|vino=vin|birra=øl|caffè=kaffe|formaggio=ost|il conto=regningen|colazione=frokost|pranzo=lunsj|cena=middag|treno=tog|stazione=stasjon|aeroporto=flyplass|biglietto=billett|strada=vei|casa=hus|chiave=nøkkel|oggi=i dag|domani=i morgen|ieri=i går|adesso=nå|dove=hvor|quanto costa=hva koster det|sinistra=venstre|destra=høyre|aperto=åpen|chiuso=stengt|bello=vakker|grande=stor|piccolo=liten|mare=hav|squalo=hai|amico=venn|bene=bra";
 var mem={};
 function lsGet(k){try{var v=localStorage.getItem(k);return v===null?(mem[k]||null):v;}catch(e){return mem[k]||null;}}
 function lsSet(k,v){mem[k]=v;try{localStorage.setItem(k,v);}catch(e){}}
@@ -140,7 +143,11 @@ function load(k,d){try{var v=lsGet(k);return v?JSON.parse(v):d;}catch(e){return 
 function save(k,v){lsSet(k,JSON.stringify(v));}
 var S=load("ifj_state",{goal:10,dir:"it",days:{},stats:{}});
 if(!S.days)S.days={};if(!S.stats)S.stats={};if(!S.goal)S.goal=10;
-var words=parse(load("ifj_words",null)||DEFAULT.join("\n"));
+var storedW=load("ifj_words",null);if(storedW&&String(storedW).split(/\r?\n/).join("|")===OLD_DEFAULT)storedW=null;
+var words=parse(storedW||DEFAULT.join("\n"));
+function gender(w){var t=w.it.toLowerCase().trim(),m=t.match(/\((m|f)\)\s*$/);if(m)return m[1];if(/^(il|lo|i|gli|un|uno)\s/.test(t))return "m";if(/^(la|le|una)\s/.test(t))return "f";return "";}
+function clean(t){return String(t).replace(/\s*\((m|f)\)\s*$/i,"");}
+function badge(w){var g=gender(w);return g==="m"?"maskulin (m)":g==="f"?"feminin (f)":"";}
 function parse(t){var out=[];String(t).split(/\r?\n/).forEach(function(l){var i=l.indexOf("=");if(i>0){var a=l.slice(0,i).trim(),b=l.slice(i+1).trim();if(a&&b)out.push({it:a,no:b});}});return out.length?out:parse(DEFAULT.join("\n"));}
 function persist(){save("ifj_state",S);}
 function $(id){return document.getElementById(id);}
@@ -177,25 +184,29 @@ function renderHome(){
 var mode="card",cur=null,locked=false,session=0;
 var modeBtns=document.querySelectorAll(".modes button");
 for(var j=0;j<modeBtns.length;j++)modeBtns[j].onclick=function(){mode=this.getAttribute("data-m");for(var k=0;k<modeBtns.length;k++)modeBtns[k].className=modeBtns[k]===this?"on":"";next();};
-function q(w){return S.dir==="it"?w.it:w.no;}
-function a(w){return S.dir==="it"?w.no:w.it;}
+function q(w){return S.dir==="it"?clean(w.it):w.no;}
+function a(w){return S.dir==="it"?w.no:clean(w.it);}
+function showG(on){var b=badge(cur),e=$("pGender");e.textContent=on&&b?b:"";e.className="gender"+(on&&b?" g"+gender(cur):"");}
 function weight(w){var s=S.stats[w.it];if(!s)return 3;var wr=s.n-s.ok;return 1+wr*2/(1+s.ok*0.5);}
 function pick(){var tw=0,ws=words.map(function(w){var x=weight(w);if(cur&&w.it===cur.it&&words.length>1)x=0;tw+=x;return x;});var r=Math.random()*tw;for(var i=0;i<words.length;i++){r-=ws[i];if(r<=0)return words[i];}return words[0];}
-function norm(s){s=String(s).toLowerCase().trim();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/^(il|lo|la|l'|i|gli|le|un|uno|una|un')\s*/,"").replace(/[.,!?;:'"]/g,"").replace(/\s+/g," ");}
+function norm(s){s=String(s).toLowerCase().trim();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/^(l'|un')\s*/,"").replace(/^(il|lo|la|i|gli|le|un|uno|una)\s+/,"").replace(/[.,!?;:'"]/g,"").replace(/\s+/g," ");}
 function record(ok){var s=S.stats[cur.it]||{n:0,ok:0};s.n++;if(ok)s.ok++;S.stats[cur.it]=s;var k=dkey();S.days[k]=(S.days[k]||0)+1;session++;persist();renderProg();}
 function renderProg(){var t=today(),g=S.goal;$("pProg").textContent=t>=g?("Mål nådd · "+t+" i dag"):("I dag: "+t+" / "+g);}
 function next(){
-  cur=pick();locked=false;$("pWord").textContent=q(cur);renderProg();
+  cur=pick();locked=false;$("pWord").textContent=q(cur);showG(S.dir==="it");renderProg();
   $("m-card").className=mode==="card"?"":"hidden";$("m-type").className=mode==="type"?"":"hidden";$("m-quiz").className=mode==="quiz"?"":"hidden";
   if(mode==="card"){$("cAns").textContent="";$("cShow").className="btn";$("cRate").className="two hidden";}
   if(mode==="type"){$("tIn").value="";$("tFb").textContent="";$("tCheck").textContent="Sjekk";$("tIn").disabled=false;}
-  if(mode==="quiz"){var opts=[cur],pool=words.filter(function(w){return w.it!==cur.it;});while(opts.length<4&&pool.length){opts.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}opts.sort(function(){return Math.random()-.5;});var h="";opts.forEach(function(o,i){h+='<button class="opt" data-i="'+i+'"></button>';});$("qOpts").innerHTML=h;var bs=$("qOpts").querySelectorAll(".opt");for(var i=0;i<bs.length;i++){(function(b,o){b.textContent=a(o);b.onclick=function(){if(locked)return;locked=true;var ok=o.it===cur.it;b.className="opt "+(ok?"right":"wrong");if(!ok){for(var k=0;k<bs.length;k++)if(bs[k].textContent===a(cur))bs[k].className="opt right";}$("qFb").textContent=ok?"Riktig":"Riktig svar: "+a(cur);$("qFb").style.color=ok?"var(--ok)":"var(--bad)";record(ok);setTimeout(next,ok?700:1600);};})(bs[i],opts[i]);}$("qFb").textContent="";}
-  if(S.dir==="it")speak(cur.it);
+  if(mode==="quiz"){var opts=[cur],pool=words.filter(function(w){return w.it!==cur.it;});while(opts.length<4&&pool.length){opts.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);}opts.sort(function(){return Math.random()-.5;});var h="";opts.forEach(function(o,i){h+='<button class="opt" data-i="'+i+'"></button>';});$("qOpts").innerHTML=h;var bs=$("qOpts").querySelectorAll(".opt");for(var i=0;i<bs.length;i++){(function(b,o){b.textContent=a(o);b.onclick=function(){if(locked)return;locked=true;var ok=o.it===cur.it;b.className="opt "+(ok?"right":"wrong");if(!ok){for(var k=0;k<bs.length;k++)if(bs[k].textContent===a(cur))bs[k].className="opt right";}$("qFb").textContent=ok?"Riktig":"Riktig svar: "+a(cur);$("qFb").style.color=ok?"var(--ok)":"var(--bad)";showG(true);record(ok);setTimeout(next,ok?900:1800);};})(bs[i],opts[i]);}$("qFb").textContent="";}
+  if(S.dir==="it")speak(clean(cur.it));
 }
-$("cShow").onclick=function(){$("cAns").textContent=a(cur);$("cShow").className="btn hidden";$("cRate").className="two";if(S.dir==="no")speak(cur.it);};
+$("cShow").onclick=function(){$("cAns").textContent=a(cur);$("cShow").className="btn hidden";$("cRate").className="two";showG(true);if(S.dir==="no")speak(clean(cur.it));};
 $("cYes").onclick=function(){record(true);next();};
 $("cNo").onclick=function(){record(false);next();};
-function check(){if(locked){next();return;}var v=$("tIn").value;if(!v.trim())return;locked=true;var alts=a(cur).split(/[\/,]/).map(norm);var ok=alts.indexOf(norm(v))>=0||norm(v)===norm(a(cur));$("tFb").textContent=ok?("Riktig"+(v.trim()!==a(cur)?": "+a(cur):"")):("Riktig svar: "+a(cur));$("tFb").style.color=ok?"var(--ok)":"var(--bad)";$("tCheck").textContent="Neste";$("tIn").disabled=true;record(ok);if(S.dir==="no")speak(cur.it);}
+function check(){if(locked){next();return;}var v=$("tIn").value;if(!v.trim())return;locked=true;var ans=a(cur);var alts=ans.split(/[\/,]/).map(norm);var ok=alts.indexOf(norm(v))>=0||norm(v)===norm(ans);var msg;
+if(!ok)msg="Riktig svar: "+ans;else if(S.dir==="no"&&gender(cur)&&low(v)!==low(ans))msg="Riktig, husk artikkelen: "+ans;else msg="Riktig"+(v.trim()!==ans?": "+ans:"");
+$("tFb").textContent=msg;$("tFb").style.color=ok?"var(--ok)":"var(--bad)";$("tCheck").textContent="Neste";$("tIn").disabled=true;showG(true);record(ok);if(S.dir==="no")speak(clean(cur.it));}
+function low(t){t=String(t).toLowerCase().trim().replace(/\s+/g," ");try{t=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return t.replace(/[.,!?;:"]/g,"");}
 $("tCheck").onclick=check;
 $("tIn").onkeydown=function(e){if(e.key==="Enter"||e.keyCode===13){e.preventDefault();check();}};
 
@@ -203,7 +214,7 @@ $("tIn").onkeydown=function(e){if(e.key==="Enter"||e.keyCode===13){e.preventDefa
 var itVoice=null;
 function findVoice(){try{var vs=speechSynthesis.getVoices();for(var i=0;i<vs.length;i++)if(/^it/i.test(vs[i].lang)){itVoice=vs[i];break;}}catch(e){}}
 try{findVoice();speechSynthesis.onvoiceschanged=findVoice;}catch(e){}
-function speak(t){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="it-IT";if(itVoice)u.voice=itVoice;u.rate=0.9;speechSynthesis.speak(u);}catch(e){}}
+function speak(t){t=clean(t);try{if(!window.speechSynthesis)return;speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="it-IT";if(itVoice)u.voice=itVoice;u.rate=0.9;speechSynthesis.speak(u);}catch(e){}}
 $("speakBtn").onclick=function(){if(cur)speak(cur.it);};
 
 /* more */
