@@ -57,6 +57,14 @@ nav button.on{color:var(--accent)}
 .list{padding-left:18px;margin:6px 0 0}
 #err{display:none;background:var(--bad);color:#fff;padding:10px 16px;font-size:14px}
 .gender{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:0 10px;min-height:22px;line-height:22px}.gender.gm{background:#dbeafe;color:#1e40af}.gender.gf{background:#fce7f3;color:#9d174d}
+.lvl{display:flex;gap:8px;margin-bottom:10px}.lvl button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px;font-size:14px;font-weight:600}.lvl button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sent{font-size:24px;font-weight:700;text-align:center;margin:14px 0 6px;line-height:1.3}
+.built{min-height:56px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;margin-bottom:10px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:17px}
+.tile.used{visibility:hidden}
+#upd{display:none;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 74px);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;align-items:center;gap:10px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#upd button{margin-left:auto;border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:var(--accent);color:#fff}
 .ver{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
 </style>
 </head>
@@ -104,6 +112,29 @@ nav button.on{color:var(--accent)}
     </div>
   </section>
 
+  <section id="tab-sent" class="hidden">
+    <div class="lvl" id="lvlBtns"><button data-l="A1" class="on">A1</button><button data-l="A2">A2</button><button data-l="all">Begge</button></div>
+    <div class="modes" style="grid-template-columns:1fr 1fr"><button data-s="card" class="on">Kort</button><button data-s="build">Bygg setning</button></div>
+    <div class="card">
+      <div class="muted" id="sProg" style="text-align:center"></div>
+      <div class="sent" id="sQ"></div>
+      <div style="text-align:center"><button class="speak" id="sSpeak" aria-label="Uttale">🔊</button></div>
+      <div id="s-card">
+        <div class="answer" id="sAns" style="font-size:20px"></div>
+        <div class="muted" id="sNote" style="text-align:center;min-height:20px"></div>
+        <button class="btn" id="sShow">Vis svar</button>
+        <div class="two hidden" id="sRate"><button class="btn bad" id="sNo">Kunne ikke</button><button class="btn good" id="sYes">Kunne</button></div>
+      </div>
+      <div id="s-build" class="hidden">
+        <div class="muted" style="text-align:center">Trykk ordene i riktig rekkefølge</div>
+        <div class="built" id="bOut"></div>
+        <div class="tiles" id="bTiles"></div>
+        <div class="two" style="margin-top:12px"><button class="btn sec" id="bUndo">Angre</button><button class="btn" id="bCheck">Sjekk</button></div>
+        <div class="fb" id="bFb"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-more" class="hidden">
     <div class="card">
       <div style="font-weight:600">Daglig mål</div>
@@ -122,12 +153,19 @@ nav button.on{color:var(--accent)}
       <button class="btn sec" id="resetWords">Tilbakestill til standard</button>
       <button class="btn sec" id="resetStats">Nullstill fremgang</button>
     </div>
-    <div class="ver">Versjon 1.1</div>
+    <div class="card">
+      <div style="font-weight:600">Oppdatering</div>
+      <div class="muted" id="updTxt">Du har versjon <span class="appver"></span>.</div>
+      <button class="btn" id="updCheck">Se etter oppdatering</button>
+    </div>
+    <div class="ver">Versjon <span class="appver"></span></div>
   </section>
 </main>
+<div id="upd"><span id="updMsg">Ny versjon er klar.</span><button id="updGo">Oppdater</button></div>
 <nav>
   <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hjem</button>
   <button data-t="practice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12h8"/></svg>Øv</button>
+  <button data-t="sent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Setninger</button>
   <button data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mer</button>
 </nav>
 <script>
@@ -158,13 +196,13 @@ function streak(){var n=0,d=new Date();if((S.days[dkey(d)]||0)<S.goal)d=addDays(
 
 /* tabs */
 var navBtns=document.querySelectorAll("nav button");
-function showTab(t){for(var i=0;i<navBtns.length;i++){var b=navBtns[i];b.className=b.getAttribute("data-t")===t?"on":"";}["home","practice","more"].forEach(function(x){$("tab-"+x).className=x===t?"":"hidden";});if(t==="home")renderHome();if(t==="practice")next();if(t==="more")renderMore();}
+function showTab(t){for(var i=0;i<navBtns.length;i++){var b=navBtns[i];b.className=b.getAttribute("data-t")===t?"on":"";}["home","practice","sent","more"].forEach(function(x){$("tab-"+x).className=x===t?"":"hidden";});if(t==="home")renderHome();if(t==="practice")next();if(t==="sent")sNext();if(t==="more")renderMore();}
 for(var i=0;i<navBtns.length;i++)navBtns[i].onclick=function(){showTab(this.getAttribute("data-t"));};
 $("goPractice").onclick=function(){showTab("practice");};
 
 /* direction */
 function renderDir(){$("dirBtn").textContent=S.dir==="it"?"IT → NO":"NO → IT";}
-$("dirBtn").onclick=function(){S.dir=S.dir==="it"?"no":"it";persist();renderDir();if($("tab-practice").className!=="hidden")next();};
+$("dirBtn").onclick=function(){S.dir=S.dir==="it"?"no":"it";persist();renderDir();if($("tab-practice").className!=="hidden")next();if($("tab-sent").className!=="hidden")sNext();};
 
 /* home */
 var DN=["S","M","T","O","T","F","L"];
@@ -228,6 +266,104 @@ $("goalIn").onchange=function(){var v=parseInt(this.value,10);if(v>0&&v<=200){S.
 $("saveWords").onclick=function(){var t=$("wordsIn").value;words=parse(t);save("ifj_words",t);renderMore();alert("Lagret "+words.length+" ord.");};
 $("resetWords").onclick=function(){if(!confirm("Erstatte ordlista med standardlista?"))return;words=parse(DEFAULT.join("\n"));save("ifj_words",DEFAULT.join("\n"));renderMore();};
 $("resetStats").onclick=function(){if(!confirm("Nullstille all fremgang og streak?"))return;S.days={};S.stats={};persist();renderMore();};
+
+/* sentences */
+var SENT=[
+["A1","Mi chiamo Jaws.","Jeg heter Jaws."],
+["A1","Sono norvegese.","Jeg er norsk."],
+["A1","Abito a Copenaghen.","Jeg bor i København."],
+["A1","Come stai?","Hvordan har du det?"],
+["A1","Sto bene, grazie.","Jeg har det bra, takk."],
+["A1","Parli inglese?","Snakker du engelsk?"],
+["A1","Non capisco.","Jeg forstår ikke."],
+["A1","Può ripetere, per favore?","Kan du gjenta, er du snill?","Høflig form (Lei)"],
+["A1","Un caffè, per favore.","En kaffe, takk."],
+["A1","Vorrei un bicchiere di vino rosso.","Jeg vil gjerne ha et glass rødvin."],
+["A1","Il conto, per favore.","Regningen, takk."],
+["A1","Quanto costa?","Hva koster det?"],
+["A1","Dov'è la stazione?","Hvor er stasjonen?"],
+["A1","Dov'è il bagno?","Hvor er toalettet?"],
+["A1","Ho fame.","Jeg er sulten.","Ordrett: jeg har sult"],
+["A1","Ho sete.","Jeg er tørst.","Ordrett: jeg har tørst"],
+["A1","Oggi fa caldo.","I dag er det varmt."],
+["A1","La casa è grande.","Huset er stort."],
+["A1","Ho una casa a Contignano.","Jeg har et hus i Contignano."],
+["A1","Sono in vacanza.","Jeg er på ferie."],
+["A1","Mi piace il formaggio.","Jeg liker ost."],
+["A1","Il treno è in ritardo.","Toget er forsinket."],
+["A1","Dove abiti?","Hvor bor du?"],
+["A1","Ho due figli.","Jeg har to barn."],
+["A2","Ieri sono andato al mercato.","I går dro jeg på markedet.","Passato prossimo med essere"],
+["A2","Domani andiamo a Siena.","I morgen drar vi til Siena."],
+["A2","Vorrei prenotare un tavolo per due.","Jeg vil gjerne bestille et bord til to."],
+["A2","A che ora parte il treno per Firenze?","Når går toget til Firenze?"],
+["A2","Ho perso la chiave della macchina.","Jeg har mistet bilnøkkelen."],
+["A2","Abbiamo comprato il pane in paese.","Vi kjøpte brød i landsbyen."],
+["A2","C'è una farmacia qui vicino?","Er det et apotek i nærheten?"],
+["A2","Posso pagare con la carta?","Kan jeg betale med kort?"],
+["A2","Mi può consigliare un buon ristorante?","Kan du anbefale en god restaurant?","Høflig form (Lei)"],
+["A2","Il fine settimana scorso ha piovuto molto.","Forrige helg regnet det mye."],
+["A2","Quando ero giovane, giocavo a calcio.","Da jeg var ung, spilte jeg fotball.","Imperfetto: noe man pleide å gjøre"],
+["A2","Devo fare benzina prima di partire.","Jeg må fylle bensin før jeg drar."],
+["A2","Siamo arrivati a casa tardi.","Vi kom sent hjem."],
+["A2","Che tempo farà domani?","Hvordan blir været i morgen?","Futuro semplice"],
+["A2","Mi sono svegliato alle sette.","Jeg våknet klokka sju.","Refleksivt verb med essere"],
+["A2","Vorrei due biglietti di andata e ritorno.","Jeg vil gjerne ha to tur-retur-billetter."],
+["A2","Il ristorante è chiuso il lunedì.","Restauranten er stengt på mandager."],
+["A2","Abbiamo visto un film molto bello.","Vi så en veldig fin film."],
+["A2","Puoi aiutarmi con le valigie?","Kan du hjelpe meg med koffertene?"],
+["A2","Mi piacerebbe tornare in Toscana.","Jeg skulle gjerne komme tilbake til Toscana.","Condizionale"],
+["A2","Da quanto tempo studi l'italiano?","Hvor lenge har du lært italiensk?"],
+["A2","Se fa bel tempo, andiamo al mare.","Hvis det er fint vær, drar vi til sjøen."]
+].map(function(r){return{lvl:r[0],it:r[1],no:r[2],note:r[3]||""};});
+var sLvl=S.sLvl||"A1",sMode="card",sCur=null,sLocked=false,bPicked=[],bTokens=[];
+function sPool(){return SENT.filter(function(x){return sLvl==="all"||x.lvl===sLvl;});}
+function sKey(x){return "s:"+x.it;}
+function sPick(){var pool=sPool(),tw=0,ws=pool.map(function(x){var st=S.stats[sKey(x)],w=st?1+(st.n-st.ok)*2/(1+st.ok*0.5):3;if(sCur&&x.it===sCur.it&&pool.length>1)w=0;tw+=w;return w;});var r=Math.random()*tw;for(var i=0;i<pool.length;i++){r-=ws[i];if(r<=0)return pool[i];}return pool[0];}
+function sRecord(ok){var k=sKey(sCur),st=S.stats[k]||{n:0,ok:0};st.n++;if(ok)st.ok++;S.stats[k]=st;var d=dkey();S.days[d]=(S.days[d]||0)+1;persist();sProg();}
+function sProg(){var t=today(),g=S.goal;$("sProg").textContent=(t>=g?"Mål nådd · "+t+" i dag":"I dag: "+t+" / "+g)+" · "+(sLvl==="all"?"A1+A2":sLvl);}
+var lb=document.querySelectorAll("#lvlBtns button");
+function renderLvl(){for(var i=0;i<lb.length;i++)lb[i].className=lb[i].getAttribute("data-l")===sLvl?"on":"";}
+for(var i2=0;i2<lb.length;i2++)lb[i2].onclick=function(){sLvl=this.getAttribute("data-l");S.sLvl=sLvl;persist();renderLvl();sNext();};
+var smb=document.querySelectorAll("[data-s]");
+for(var i3=0;i3<smb.length;i3++)smb[i3].onclick=function(){sMode=this.getAttribute("data-s");for(var k=0;k<smb.length;k++)smb[k].className=smb[k]===this?"on":"";sNext();};
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function sNext(){
+  sCur=sPick();sLocked=false;sProg();renderLvl();
+  $("s-card").className=sMode==="card"?"":"hidden";$("s-build").className=sMode==="build"?"":"hidden";
+  var itQ=sMode==="card"&&S.dir==="it";
+  $("sQ").textContent=itQ?sCur.it:sCur.no;$("sSpeak").style.visibility=itQ?"visible":"hidden";
+  if(sMode==="card"){$("sAns").textContent="";$("sNote").textContent="";$("sShow").className="btn";$("sRate").className="two hidden";if(itQ)speak(sCur.it);}
+  else{bTokens=sCur.it.split(" ");var idx=bTokens.map(function(_,i){return i;});var tries=0;do{shuffle(idx);tries++;}while(bTokens.length>1&&idx.join()===bTokens.map(function(_,i){return i;}).join()&&tries<10);bPicked=[];$("bFb").textContent="";$("bCheck").textContent="Sjekk";
+    var h="";idx.forEach(function(i){h+='<button class="tile" data-i="'+i+'"></button>';});$("bTiles").innerHTML=h;
+    var ts=$("bTiles").querySelectorAll(".tile");for(var k=0;k<ts.length;k++){(function(t){var i=+t.getAttribute("data-i");t.textContent=bTokens[i];t.onclick=function(){if(sLocked||t.className.indexOf("used")>=0)return;t.className="tile used";bPicked.push(i);renderBuilt();};})(ts[k]);}
+    renderBuilt();}
+}
+function renderBuilt(){var o=$("bOut");o.innerHTML="";bPicked.forEach(function(i){var sp=document.createElement("span");sp.className="tile";sp.textContent=bTokens[i];o.appendChild(sp);});}
+$("bUndo").onclick=function(){if(sLocked||!bPicked.length)return;var i=bPicked.pop();var t=$("bTiles").querySelector('[data-i="'+i+'"]');if(t)t.className="tile";renderBuilt();};
+$("bCheck").onclick=function(){if(sLocked){sNext();return;}if(bPicked.length<bTokens.length){$("bFb").textContent="Bruk alle ordene";$("bFb").style.color="var(--muted)";return;}sLocked=true;var got=bPicked.map(function(i){return bTokens[i];}).join(" ");var ok=got===sCur.it;$("bFb").textContent=ok?"Riktig":"Riktig: "+sCur.it;$("bFb").style.color=ok?"var(--ok)":"var(--bad)";if(sCur.note)$("bFb").textContent+=" · "+sCur.note;$("bCheck").textContent="Neste";sRecord(ok);speak(sCur.it);};
+$("sShow").onclick=function(){$("sAns").textContent=S.dir==="it"?sCur.no:sCur.it;$("sNote").textContent=sCur.note;$("sShow").className="btn hidden";$("sRate").className="two";if(S.dir!=="it")speak(sCur.it);};
+$("sYes").onclick=function(){sRecord(true);sNext();};
+$("sNo").onclick=function(){sRecord(false);sNext();};
+$("sSpeak").onclick=function(){if(sCur)speak(sCur.it);};
+
+/* updates */
+var APP_VERSION="1.2";
+var vs=document.querySelectorAll(".appver");for(var v=0;v<vs.length;v++)vs[v].textContent=APP_VERSION;
+function doUpdate(){$("updMsg").textContent="Oppdaterer...";var p=[];try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
+  try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));}catch(e){}
+  Promise.all(p).then(go,go);function go(){location.replace(location.pathname+"?v="+Date.now());}}
+$("updGo").onclick=doUpdate;
+function checkUpdate(manual){
+  if(manual)$("updTxt").textContent="Sjekker...";
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+    if(j.version&&j.version!==APP_VERSION){$("updMsg").textContent="Versjon "+j.version+" er klar.";$("upd").style.display="flex";$("updTxt").textContent="Versjon "+j.version+" er tilgjengelig. Du har "+APP_VERSION+".";if(manual)doUpdate();}
+    else{$("updTxt").textContent="Du har nyeste versjon ("+APP_VERSION+").";}
+  }).catch(function(){$("updTxt").textContent="Fikk ikke sjekket. Er du på nett?";});
+}
+$("updCheck").onclick=function(){checkUpdate(true);};
+if(location.protocol==="https:"){checkUpdate(false);document.addEventListener("visibilitychange",function(){if(!document.hidden)checkUpdate(false);});}
+if(location.search.indexOf("v=")>=0){try{history.replaceState(null,"",location.pathname);}catch(e){}}
 
 renderDir();renderHome();
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(function(){});}
