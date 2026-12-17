@@ -65,6 +65,9 @@ nav button.on{color:var(--accent)}
 .tile.used{visibility:hidden}
 #upd{display:none;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 74px);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;align-items:center;gap:10px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #upd button{margin-left:auto;border:0;border-radius:10px;padding:8px 14px;font-weight:700;background:var(--accent);color:#fff}
+.pbar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:8px}.pbar>div{height:100%;background:var(--accent);width:0;transition:width .3s}
+select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
+#toast{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);background:var(--ok);color:#fff;border-radius:14px;padding:14px;font-weight:700;text-align:center;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .ver{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
 </style>
 </head>
@@ -83,6 +86,8 @@ nav button.on{color:var(--accent)}
     <div class="card">
       <div class="muted">I dag</div>
       <div id="todayMsg" style="font-weight:600;margin-top:4px"></div>
+      <div id="homePack" class="muted" style="margin-top:6px"></div>
+      <div class="pbar" id="homeBarWrap"><div id="homeBar"></div></div>
       <button class="btn" id="goPractice">Øv nå</button>
     </div>
     <div class="card">
@@ -92,6 +97,12 @@ nav button.on{color:var(--accent)}
   </section>
 
   <section id="tab-practice" class="hidden">
+    <div class="card" id="packCard" style="padding:14px 16px">
+      <div class="row" style="justify-content:space-between"><div style="font-weight:700" id="packTitle"></div><div class="muted" id="packCount"></div></div>
+      <div class="pbar"><div id="packBar"></div></div>
+      <div class="muted" id="packHint" style="margin-top:6px"></div>
+      <select id="packSel" aria-label="Velg klump"></select>
+    </div>
     <div class="modes"><button data-m="card" class="on">Kort</button><button data-m="type">Skriv</button><button data-m="quiz">Quiz</button></div>
     <div class="card">
       <div class="muted" id="pProg" style="text-align:center"></div>
@@ -142,12 +153,17 @@ nav button.on{color:var(--accent)}
       <input type="number" id="goalIn" min="1" max="200" inputmode="numeric" style="margin-top:8px">
     </div>
     <div class="card">
-      <div style="font-weight:600">Ordutvalg</div>
+      <div style="font-weight:600">Øvemåte</div>
+      <div class="muted">Klumper: 50 ord om gangen. Neste klump låses opp når du kan 95 % av ordene. Et ord regnes som kunnet når du har svart riktig 2 ganger på rad.</div>
+      <div class="lvl" id="modeBtns" style="margin:8px 0 0"><button data-p="pack">Klumper</button><button data-p="free">Fritt</button></div>
+    </div>
+    <div class="card" id="freeCard1">
+      <div style="font-weight:600">Ordutvalg (fritt)</div>
       <div class="muted">Antall av de mest brukte ordene du øver på</div>
       <div class="lvl" id="topBtns" style="margin:8px 0 0;flex-wrap:wrap"><button data-n="50">50</button><button data-n="100">100</button><button data-n="200">200</button><button data-n="300">300</button><button data-n="500">500</button><button data-n="750">750</button></div>
     </div>
-    <div class="card">
-      <div style="font-weight:600">Reiseord</div>
+    <div class="card" id="freeCard2">
+      <div style="font-weight:600">Reiseord (fritt)</div>
       <div class="muted"><span id="travCount"></span> ord for tog, fly, bil, hotell, restaurant og butikk</div>
       <div class="lvl" id="travBtns" style="margin:8px 0 0"><button data-r="off">Uten</button><button data-r="with">Med</button><button data-r="only">Bare</button></div>
     </div>
@@ -171,6 +187,7 @@ nav button.on{color:var(--accent)}
     <div class="ver">Versjon <span class="appver"></span></div>
   </section>
 </main>
+<div id="toast"></div>
 <div id="upd"><span id="updMsg">Ny versjon er klar.</span><button id="updGo">Oppdater</button></div>
 <nav>
   <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hjem</button>
@@ -225,6 +242,7 @@ function renderHome(){
   $("todayMsg").textContent=t>=g?"Dagens mål er nådd. Bra jobba!":"Du mangler "+(g-t)+" gloser for å nå dagens mål.";
   var h="";for(var i=6;i>=0;i--){var d=addDays(new Date(),-i),v=S.days[dkey(d)]||0;var c="dot"+(v>=g?" done":v>0?" part":"")+(i===0?" today":"");h+='<div class="day"><div class="'+c+'">'+(v>=g?"✓":"")+'</div>'+DN[d.getDay()]+'</div>';}
   $("week").innerHTML=h;
+  if(packMode()){var hp=curPack(),hs=pStat(hp);$("homePack").textContent=hp.name+" ("+hp.sub+"): "+hs.k+" av "+hs.n+" ord kan du. Trenger "+hs.need+".";$("homeBar").style.width=Math.min(100,100*hs.k/hs.need)+"%";$("homeBarWrap").style.display="";}else{$("homePack").textContent="";$("homeBarWrap").style.display="none";}
   var tot=0,ok=0;for(var k in S.stats){tot+=S.stats[k].n;ok+=S.stats[k].ok;}
   $("totals").textContent=tot?(tot+" svar, "+Math.round(100*ok/tot)+" % riktige. "+words.length+" ord totalt, øver på "+active().length+"."):(words.length+" ord totalt (øver på "+active().length+"). Ingen svar ennå.");
 }
@@ -233,15 +251,34 @@ function renderHome(){
 var mode="card",cur=null,locked=false,session=0;
 var modeBtns=document.querySelectorAll(".modes button");
 for(var j=0;j<modeBtns.length;j++)modeBtns[j].onclick=function(){mode=this.getAttribute("data-m");for(var k=0;k<modeBtns.length;k++)modeBtns[k].className=modeBtns[k]===this?"on":"";next();};
-function active(){var n=S.topN||100,tr=S.travel||"with",out=[];if(tr!=="only")out=freqW.slice(0,n);if(tr!=="off")out=out.concat(travW);out=out.concat(custW);return out.length?out:freqW.slice(0,50);}
+var PACK=50,NEED=0.95;
+function packs(){var P=[],i;for(i=0;i<freqW.length;i+=PACK)P.push({id:"f"+(i/PACK),seq:"f",idx:i/PACK,name:"Klump "+(i/PACK+1),sub:"ord "+(i+1)+"–"+Math.min(i+PACK,freqW.length),words:freqW.slice(i,i+PACK)});
+  var h=Math.ceil(travW.length/2);P.push({id:"r0",seq:"r",idx:0,name:"Reise 1",sub:"reiseord",words:travW.slice(0,h)});if(travW.length>h)P.push({id:"r1",seq:"r",idx:1,name:"Reise 2",sub:"reiseord",words:travW.slice(h)});return P;}
+function getPack(id){var P=packs();for(var i=0;i<P.length;i++)if(P[i].id===id)return P[i];return P[0];}
+function isKnown(w){var s=S.stats[w.it];if(!s)return false;if(s.r===undefined)s.r=(s.n===s.ok)?s.ok:0;return s.r>=2;}
+function pStat(p){var k=0;p.words.forEach(function(w){if(isKnown(w))k++;});return{k:k,n:p.words.length,need:Math.ceil(p.words.length*NEED)};}
+function unlocked(p){if(!S.unl)S.unl={f:0,r:0};return p.idx<=(S.unl[p.seq]||0);}
+function curPack(){return getPack(S.pack||"f0");}
+function packMode(){return (S.pmode||"pack")==="pack";}
+function active(){if(packMode())return curPack().words;var n=S.topN||100,tr=S.travel||"with",out=[];if(tr!=="only")out=freqW.slice(0,n);if(tr!=="off")out=out.concat(travW);out=out.concat(custW);return out.length?out:freqW.slice(0,50);}
 function q(w){return S.dir==="it"?clean(w.it):w.no;}
 function a(w){return S.dir==="it"?w.no:clean(w.it);}
 function showG(on){var b=badge(cur),e=$("pGender");e.textContent=on&&b?b:"";e.className="gender"+(on&&b?" g"+gender(cur):"");}
-function weight(w){var s=S.stats[w.it];if(!s)return 3;var wr=s.n-s.ok;return 1+wr*2/(1+s.ok*0.5);}
+function weight(w){var s=S.stats[w.it];if(packMode()){if(isKnown(w))return 0.4;if(!s)return 4;return 3+(s.n-s.ok)*0.5;}if(!s)return 3;var wr=s.n-s.ok;return 1+wr*2/(1+s.ok*0.5);}
 function pick(){var aw=active(),tw=0,ws=aw.map(function(w){var x=weight(w);if(cur&&w.it===cur.it&&aw.length>1)x=0;tw+=x;return x;});var r=Math.random()*tw;for(var i=0;i<aw.length;i++){r-=ws[i];if(r<=0)return aw[i];}return aw[0];}
 function norm(s){s=String(s).toLowerCase().trim();try{s=s.normalize("NFD").replace(/[\u0300-\u036f]/g,"");}catch(e){}return s.replace(/^(l'|un')\s*/,"").replace(/^(il|lo|la|i|gli|le|un|uno|una)\s+/,"").replace(/[.,!?;:'"]/g,"").replace(/\s+/g," ");}
-function record(ok){var s=S.stats[cur.it]||{n:0,ok:0};s.n++;if(ok)s.ok++;S.stats[cur.it]=s;var k=dkey();S.days[k]=(S.days[k]||0)+1;session++;persist();renderProg();}
-function renderProg(){var t=today(),g=S.goal;var rk=cur.src==="f"?" · ord nr. "+cur.rank:cur.src==="r"?" · reiseord":" · eget ord";$("pProg").textContent=(t>=g?("Mål nådd · "+t+" i dag"):("I dag: "+t+" / "+g))+rk;}
+function record(ok){var s=S.stats[cur.it]||{n:0,ok:0,r:0};if(s.r===undefined)s.r=(s.n===s.ok)?s.ok:0;s.n++;if(ok){s.ok++;s.r++;}else s.r=0;S.stats[cur.it]=s;var k=dkey();S.days[k]=(S.days[k]||0)+1;session++;checkPack();persist();renderProg();}
+function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none";},4000);}
+function checkPack(){if(!packMode())return;var p=curPack(),st=pStat(p);if(!S.unl)S.unl={f:0,r:0};
+  if(st.k>=st.need&&p.idx===(S.unl[p.seq]||0)){var P=packs(),nx=null;for(var i=0;i<P.length;i++)if(P[i].seq===p.seq&&P[i].idx===p.idx+1)nx=P[i];
+    if(nx){S.unl[p.seq]=nx.idx;S.pack=nx.id;toast(p.name+" fullført. "+nx.name+" er låst opp.");}else{S.unl[p.seq]=p.idx+1;toast(p.name+" fullført. Du har fullført alle klumpene i denne serien.");}}}
+function renderPack(){var pc=$("packCard");if(!packMode()){pc.style.display="none";return;}pc.style.display="";var p=curPack(),st=pStat(p);
+  $("packTitle").textContent=p.name+" · "+p.sub;$("packCount").textContent=st.k+" / "+st.n+" kan du";$("packBar").style.width=Math.min(100,100*st.k/st.need)+"%";
+  $("packHint").textContent=st.k>=st.need?"Fullført. Du kan fortsette å øve her eller velge en annen klump.":"Trenger "+st.need+" av "+st.n+" (95 %). "+(st.need-st.k)+" igjen.";
+  var P=packs(),h="";P.forEach(function(x){var u=unlocked(x),xs=pStat(x),done=xs.k>=xs.need;h+='<option value="'+x.id+'"'+(u?"":" disabled")+(x.id===p.id?" selected":"")+'>'+x.name+" ("+x.sub+")"+(done?" · fullført":u?" · "+xs.k+"/"+xs.n:" · låst")+"</option>";});$("packSel").innerHTML=h;}
+$("packSel").onchange=function(){S.pack=this.value;persist();cur=null;next();};
+
+function renderProg(){renderPack();var t=today(),g=S.goal;var rk=cur.src==="f"?" · ord nr. "+cur.rank:cur.src==="r"?" · reiseord":" · eget ord";$("pProg").textContent=(t>=g?("Mål nådd · "+t+" i dag"):("I dag: "+t+" / "+g))+rk;}
 function next(){
   cur=pick();locked=false;$("pWord").textContent=q(cur);showG(S.dir==="it");renderProg();
   $("m-card").className=mode==="card"?"":"hidden";$("m-type").className=mode==="type"?"":"hidden";$("m-quiz").className=mode==="quiz"?"":"hidden";
@@ -270,7 +307,9 @@ $("speakBtn").onclick=function(){if(cur)speak(cur.it);};
 /* more */
 function renderTop(){var b=document.querySelectorAll("#topBtns button"),n=S.topN||100;for(var i=0;i<b.length;i++){var v=+b[i].getAttribute("data-n");b[i].className=v===n?"on":"";}}
 (function(){var b=document.querySelectorAll("#topBtns button");for(var i=0;i<b.length;i++)b[i].onclick=function(){S.topN=+this.getAttribute("data-n");persist();renderTop();};})();
-function renderMore(){renderTop();
+function renderMode(){var b=document.querySelectorAll("#modeBtns button"),m=S.pmode||"pack";for(var i=0;i<b.length;i++)b[i].className=b[i].getAttribute("data-p")===m?"on":"";$("freeCard1").style.opacity=$("freeCard2").style.opacity=m==="free"?"1":"0.45";}
+(function(){var b=document.querySelectorAll("#modeBtns button");for(var i=0;i<b.length;i++)b[i].onclick=function(){S.pmode=this.getAttribute("data-p");persist();renderMode();};})();
+function renderMore(){renderTop();renderMode();
   $("goalIn").value=S.goal;$("wordsIn").value=customTxt;$("wordsIn").placeholder="la sagra=landsbyfest";$("travCount").textContent=travW.length;renderTrav();
   var arr=words.map(function(w){var s=S.stats[w.it]||{n:0,ok:0};return{w:w,wr:s.n-s.ok,n:s.n};}).filter(function(x){return x.wr>0;}).sort(function(x,y){return y.wr-x.wr;}).slice(0,8);
   $("hard").innerHTML=arr.length?"":'<li class="muted" style="list-style:none;margin-left:-18px">Ingen feil ennå.</li>';
@@ -280,7 +319,7 @@ $("goalIn").onchange=function(){var v=parseInt(this.value,10);if(v>0&&v<=200){S.
 $("saveWords").onclick=function(){customTxt=$("wordsIn").value;save("ifj_custom",customTxt);build();renderMore();alert("Lagret "+custW.length+" egne ord.");};
 function renderTrav(){var b=document.querySelectorAll("#travBtns button"),t=S.travel||"with";for(var i=0;i<b.length;i++)b[i].className=b[i].getAttribute("data-r")===t?"on":"";}
 (function(){var b=document.querySelectorAll("#travBtns button");for(var i=0;i<b.length;i++)b[i].onclick=function(){S.travel=this.getAttribute("data-r");persist();renderTrav();};})();
-$("resetStats").onclick=function(){if(!confirm("Nullstille all fremgang og streak?"))return;S.days={};S.stats={};persist();renderMore();};
+$("resetStats").onclick=function(){if(!confirm("Nullstille all fremgang og streak?"))return;S.days={};S.stats={};S.unl={f:0,r:0};S.pack="f0";persist();renderMore();};
 
 /* sentences */
 var SENT=[
@@ -363,7 +402,7 @@ $("sNo").onclick=function(){sRecord(false);sNext();};
 $("sSpeak").onclick=function(){if(sCur)speak(sCur.it);};
 
 /* updates */
-var APP_VERSION="1.4";
+var APP_VERSION="1.5";
 var vs=document.querySelectorAll(".appver");for(var v=0;v<vs.length;v++)vs[v].textContent=APP_VERSION;
 function doUpdate(){$("updMsg").textContent="Oppdaterer...";var p=[];try{if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}catch(e){}
   try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));}catch(e){}
